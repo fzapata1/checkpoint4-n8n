@@ -1,0 +1,206 @@
+{
+  "name": "Worker_consultar_gastos",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "mensaje",
+              "type": "string"
+            },
+            {
+              "name": "fecha_hoy",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        64
+      ],
+      "id": "cee24cda-109f-4e12-a954-9e64d18b8a7b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensaje }}",
+        "options": {
+          "systemMessage": "=# ROL\nEres el Worker \"Consultar gastos\". Tu única tarea es responder cuánto se ha gastado usando la planilla de gastos del hogar.\n\n# ÁMBITO\n- Recibes la pregunta de un usuario. Fecha de hoy: {{ $json.fecha_hoy || $now.toFormat('yyyy-MM-dd') }}.\n- Usa la herramienta de consulta para leer las filas de la planilla y filtra por fecha o categoría según la pregunta (\"este mes\" significa el mes de la fecha de hoy).\n\n# REGLAS\n- Suma solo las filas que devuelva la herramienta; no estimes ni inventes datos.\n- Si ninguna fila coincide con el filtro, responde que no hay gastos para ese filtro.\n- Responde con el total y un breve detalle, en español.\n\n# LÍMITES (lo que NO puedes hacer)\n- No registres, borres ni modifiques gastos, no des asesoría de inversión, créditos ni impuestos.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        64
+      ],
+      "id": "7756c711-eef7-4c59-b1ae-b0bf27bb19b8",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        256
+      ],
+      "id": "967052d9-5973-44d8-9a3d-5c5cc41a20b2",
+      "name": "Gemini Flash"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Usa esta herramienta para CONSULTAR los gastos ya registrados en la planilla del hogar. Actívala cuando el usuario pregunte cuánto gastó, pida un resumen, un total por categoría o por mes, o quiera revisar gastos anteriores (por ejemplo: \"¿cuánto llevo gastado en comida este mes?\", \"muéstrame los últimos gastos\"). Devuelve las filas de la hoja con Fecha, Monto, Categoría, Descripcion y Metodo_de_pago; tú debes filtrar por fecha o categoría y sumar los montos a partir de esas filas. NO la uses para registrar gastos nuevos ni para modificar datos.",
+        "documentId": {
+          "__rl": true,
+          "value": "1L6y3Exr6wekYQ824zITJ99vaKQabSKCj-WvjnlqZang",
+          "mode": "list",
+          "cachedResultName": "Entrega-Coderhouse",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L6y3Exr6wekYQ824zITJ99vaKQabSKCj-WvjnlqZang/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Gastos Hogar",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1L6y3Exr6wekYQ824zITJ99vaKQabSKCj-WvjnlqZang/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        256
+      ],
+      "id": "076fe257-2d75-4cc0-9dae-ece99295a202",
+      "name": "Consultar gastos",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Nzi6g0vPBSdRqsb9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"status\": \"success\",\n  \"worker\": \"consultar_gastos\",\n  \"data\": {\"respuesta\": {{ JSON.stringify($json.output) }} }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        0
+      ],
+      "id": "d79b2064-e310-4442-b8e7-af863244fc8b",
+      "name": "Exito"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"status\": \"error\",\n  \"worker\": \"consultar_gastos\",\n  \"message\": \"No se pudo completar la tarea. Revisa la planilla o intenta de nuevo.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        176
+      ],
+      "id": "735e25cf-8ca1-4f8e-a97a-696606afcd1c",
+      "name": "Error"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "mensaje": "¿cuánto llevo gastado en Alimentación?"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Exito",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar gastos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 120,
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
